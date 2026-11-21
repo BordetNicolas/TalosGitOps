@@ -23,7 +23,7 @@ metadata:
 spec:
   disks:
     - name: ubuntu-root
-  instanceType: u1.large
+  instanceType: u1.small
   instanceProfile: ubuntu
   runStrategy: Always
   external: true
