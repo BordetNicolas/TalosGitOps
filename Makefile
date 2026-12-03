@@ -40,8 +40,11 @@
 #   clean            remove local generated files for this cluster
 #   unifi-plan|unifi-apply|unifi-destroy   VLAN + DNS on UniFi (cozystack flavor)
 #   cozystack-bootstrap  install cozy-installer + Platform Package (before ArgoCD)
-#   cozystack-secrets    Cloudflare token for DNS-01 certificates
+#   cozystack-secrets    Cloudflare token (DNS-01 certificates) + Proxmox token (pve-exporter)
 #   cozystack-storage    LINSTOR ZFS pools on the workers
+#   cozystack-openbao  init/configure the tenant OpenBAO and store the Airflow secrets in it
+#   cozystack-workflows-secrets  S3 artifact repository (Bucket) of the tenant cluster "workflows"
+#   cozystack-tenant-cluster  register tenant k8s cluster "workflows" as an ArgoCD destination
 # =============================================================================
 
 SHELL      := /usr/bin/env bash
@@ -69,7 +72,7 @@ endif
 
 .PHONY: help up down init-cluster \
         unifi-init unifi-plan unifi-apply unifi-destroy \
-        cozystack-bootstrap cozystack-secrets cozystack-storage \
+        cozystack-bootstrap cozystack-secrets cozystack-storage cozystack-tenant-cluster cozystack-workflows-secrets cozystack-openbao \
         minio-buckets tofu-init tofu-plan tofu-apply tofu-publish \
         talos-config talos-bootstrap fetch-kubeconfig argocd-bootstrap \
         upload-kubeconfig gitops-render apply-doppler-token argo-pwd \
@@ -210,11 +213,20 @@ unifi-destroy: unifi-init ## Remove the cluster VLAN and DNS records from UniFi.
 cozystack-bootstrap: check-cluster ## Install cozy-installer + Platform Package (CNI), wait for nodes Ready.
 	$(ROOT_DIR)/scripts/bootstrap-cozystack.sh
 
-cozystack-secrets: check-cluster ## Apply the Cloudflare token Secret used for DNS-01 certificates.
+cozystack-secrets: check-cluster ## Apply runtime Secrets: Cloudflare token (DNS-01) and Proxmox token (pve-exporter).
 	$(ROOT_DIR)/scripts/apply-cozystack-secrets.sh
 
 cozystack-storage: check-cluster ## Create the LINSTOR ZFS storage pools on the workers.
 	$(ROOT_DIR)/scripts/cozystack-storage.sh
+
+cozystack-workflows-secrets: check-cluster ## Wire Argo Workflows artifacts to the tenant-lab Bucket in the tenant k8s cluster "workflows".
+	$(ROOT_DIR)/scripts/cozystack-workflows-secrets.sh $(or $(K8S),workflows) $(or $(TENANT_NS),tenant-lab)
+
+cozystack-openbao: check-cluster ## Init/configure the tenant OpenBAO (static seal, k8s auth) and store the Airflow secrets.
+	$(ROOT_DIR)/scripts/cozystack-openbao.sh $(or $(K8S),workflows) $(or $(TENANT_NS),tenant-lab)
+
+cozystack-tenant-cluster: check-cluster ## Register the tenant k8s cluster "workflows" (tenant-lab) in ArgoCD.
+	$(ROOT_DIR)/scripts/cozystack-register-tenant-cluster.sh $(or $(K8S),workflows) $(or $(TENANT_NS),tenant-lab)
 
 # ---------- Operations -------------------------------------------------------
 
@@ -226,6 +238,9 @@ status: check-cluster ## Show cluster nodes and ArgoCD app status.
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl get nodes -o wide || true
 	@echo
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl -n argocd get applications.argoproj.io || true
+
+test-observability: check-cluster ## Test the observability stack (logs, metrics, traces).
+	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig $(ROOT_DIR)/scripts/test-observability.sh
 
 clean: check-cluster ## Remove local generated files for this cluster (does not touch MinIO).
 	rm -f $(CLUSTER_DIR)/kubeconfig $(CLUSTER_DIR)/talosconfig
