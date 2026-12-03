@@ -8,6 +8,8 @@ resource "unifi_network" "cluster" {
   dhcp_enabled = true
   dhcp_start   = var.network.dhcp_start
   dhcp_stop    = var.network.dhcp_stop
+
+  multicast_dns = true
 }
 
 locals {
