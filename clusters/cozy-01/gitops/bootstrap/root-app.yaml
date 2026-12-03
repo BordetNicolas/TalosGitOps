@@ -9,7 +9,7 @@ spec:
   project: platform
   source:
     repoURL: https://github.com/BordetNicolas/TalosGitOps.git
-    targetRevision: feat/cozy-01
+    targetRevision: main
     path: clusters/cozy-01/gitops/apps
     directory:
       recurse: true

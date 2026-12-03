@@ -19,7 +19,7 @@ spec:
         valueFiles:
           - $values/clusters/cozy-01/gitops/airflow/values.yaml
     - repoURL: https://github.com/BordetNicolas/TalosGitOps.git
-      targetRevision: feat/cozy-01
+      targetRevision: main
       ref: values
   destination:
     name: workflows-lab

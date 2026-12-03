@@ -25,6 +25,10 @@ spec:
               cloudflare:
                 secretName: cloudflare-api-token-secret
                 secretKey: api-token
+        # Keycloak (realm "cozy") + opérateur, exposé automatiquement sur keycloak.<publishing.host>.
+        authentication:
+          oidc:
+            enabled: true
         networking:
           podCIDR: "10.244.0.0/16"
           podGateway: "10.244.0.1"
