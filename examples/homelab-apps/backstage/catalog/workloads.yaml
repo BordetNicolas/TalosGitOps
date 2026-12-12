@@ -1,0 +1,67 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: argo-workflows-talos-02
+  description: Instance Argo Workflows exposée sur le cluster standard.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops/apps/41-argo-workflows.yaml
+  links:
+    - url: https://argowf-qa.alexetnico.com
+      title: Argo Workflows QA
+      type: operations
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/homelab-admins
+  system: data-workflows
+  dependsOn:
+    - resource:default/talos-02
+    - component:default/repo-workflows-argo
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: argo-workflows-workflows-lab
+  description: Instance Argo Workflows du cluster de tenant workflows-lab.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops-cozystack/apps/16-argo-workflows.yaml
+  links:
+    - url: https://argo-workflows.lab.cozy-01.alexetnico.com
+      title: Argo Workflows Cozystack
+      type: operations
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/homelab-admins
+  system: data-workflows
+  dependsOn:
+    - resource:default/workflows-lab
+    - resource:default/argo-artifacts
+    - component:default/repo-workflows-argo
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: airflow
+  description: Orchestration des DAGs Airflow avec KubernetesExecutor.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops-cozystack/apps/20-airflow.yaml
+  links:
+    - url: https://airflow.lab.cozy-01.alexetnico.com
+      title: Airflow Cozystack
+      type: operations
+    - url: https://github.com/BordetNicolas/TalosGitOps/blob/main/docs/openbao-airflow.md
+      title: Runbook OpenBAO et Airflow
+      type: runbook
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/homelab-admins
+  system: data-workflows
+  dependsOn:
+    - resource:default/workflows-lab
+    - resource:default/airflow-postgresql
+    - resource:default/airflow-logs
+    - component:default/openbao-lab
+    - component:default/repo-dags
+    - component:default/repo-airflow-custom

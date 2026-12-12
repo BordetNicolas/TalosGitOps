@@ -1,0 +1,127 @@
+# Backstage Helm chart 2.12 — talos-02 (Backstage 1.57.0)
+backstage:
+  image:
+    registry: ghcr.io
+    repository: bordetnicolas/homelab-apps
+    tag: backstage-5c8bbb6cfee3961f940d72c773aa92db7576e14d
+    pullPolicy: IfNotPresent
+
+  # Load the baked application configuration, then the cluster-specific values below.
+  args:
+    - --config
+    - app-config.yaml
+    - --config
+    - app-config.production.yaml
+
+  replicas: 1
+  revisionHistoryLimit: 2
+  # Avoid concurrent plugin database migrations during updates.
+  strategy:
+    type: Recreate
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+
+  # Backend and GitHub credentials are injected here. PostgreSQL credentials
+  # are wired separately by the chart; the admin password stays out of this pod.
+  extraEnvVars:
+    - name: BACKEND_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: backstage-credentials
+          key: BACKEND_SECRET
+    - name: GITHUB_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: backstage-credentials
+          key: GITHUB_TOKEN
+    - name: AUTH_GITHUB_CLIENT_ID
+      valueFrom:
+        secretKeyRef:
+          name: backstage-credentials
+          key: AUTH_GITHUB_CLIENT_ID
+    - name: AUTH_GITHUB_CLIENT_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: backstage-credentials
+          key: AUTH_GITHUB_CLIENT_SECRET
+
+  extraVolumes:
+    - name: techdocs
+      persistentVolumeClaim:
+        claimName: backstage-techdocs
+
+  extraVolumeMounts:
+    - name: techdocs
+      mountPath: /techdocs
+
+  appConfig:
+    app:
+      title: Homelab Backstage
+      baseUrl: https://backstage-qa.alexetnico.com
+    organization:
+      name: BordetNicolas
+    backend:
+      auth:
+        keys:
+          - secret: ${BACKEND_SECRET}
+      baseUrl: https://backstage-qa.alexetnico.com
+      cors:
+        origin: https://backstage-qa.alexetnico.com
+
+serviceAccount:
+  create: true
+
+postgresql:
+  enabled: true
+  auth:
+    username: backstage
+    database: backstage
+    existingSecret: backstage-credentials
+    secretKeys:
+      adminPasswordKey: admin-password
+      userPasswordKey: POSTGRES_PASSWORD
+  primary:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    persistence:
+      storageClass: longhorn
+      size: 10Gi
+      # Longhorn daily backup to MinIO + default snapshot/trim jobs.
+      labels:
+        recurring-job.longhorn.io/source: enabled
+        recurring-job-group.longhorn.io/backup: enabled
+        recurring-job-group.longhorn.io/default: enabled
+
+ingress:
+  enabled: true
+  className: nginx
+  host: backstage-qa.alexetnico.com
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    external-dns.alpha.kubernetes.io/set: unifi
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+  tls:
+    enabled: true
+    secretName: backstage-tls

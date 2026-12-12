@@ -1,0 +1,131 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: pve1
+  description: Hyperviseur Proxmox hébergeant les VM Talos.
+spec:
+  type: physical-server
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: minio
+  description: Stockage S3 des états OpenTofu, kubeconfigs, artefacts et sauvegardes.
+spec:
+  type: object-storage
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/pve1
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: unifi
+  description: Contrôleur réseau et DNS local du homelab.
+spec:
+  type: network-controller
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: cloudflare
+  description: DNS public et challenges DNS-01 Let's Encrypt.
+spec:
+  type: dns
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: talos-02
+  description: Cluster Talos standard sur Proxmox, environnement QA.
+  links:
+    - url: https://argocd-qa.alexetnico.com
+      title: ArgoCD
+      type: operations
+    - url: https://grafana-qa.alexetnico.com
+      title: Grafana
+      type: observability
+spec:
+  type: kubernetes-cluster
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/pve1
+    - resource:default/minio
+    - resource:default/unifi
+    - resource:default/cloudflare
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: cozy-01
+  description: Cluster de management Cozystack sur Proxmox.
+spec:
+  type: kubernetes-cluster
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/pve1
+    - resource:default/minio
+    - resource:default/unifi
+    - resource:default/cloudflare
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: workflows-lab
+  description: Cluster Kubernetes de tenant Cozystack dédié aux workflows.
+  links:
+    - url: https://workflows.lab.cozy-01.alexetnico.com
+      title: API Kubernetes
+      type: api
+spec:
+  type: kubernetes-cluster
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/cozy-01
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: backstage-postgresql
+  description: Base PostgreSQL principale de Backstage, persistée sur Longhorn.
+spec:
+  type: database
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/talos-02
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: airflow-postgresql
+  description: Base PostgreSQL 17 utilisée par Airflow dans le tenant lab.
+spec:
+  type: database
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/cozy-01
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: airflow-logs
+  description: Bucket COSI/S3 contenant les logs Airflow.
+spec:
+  type: s3-bucket
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/cozy-01
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: argo-artifacts
+  description: Bucket COSI/S3 contenant les artefacts Argo Workflows.
+spec:
+  type: s3-bucket
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/cozy-01

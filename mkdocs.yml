@@ -1,0 +1,15 @@
+site_name: TalosGitOps
+site_description: Documentation d'exploitation du homelab Talos, Proxmox et Cozystack.
+repo_url: https://github.com/BordetNicolas/TalosGitOps
+edit_uri: edit/main/docs/
+
+plugins:
+  - techdocs-core
+
+nav:
+  - Accueil: index.md
+  - Backstage: backstage.md
+  - Cozystack: cozystack.md
+  - Observabilité: observability.md
+  - OpenBAO et Airflow: openbao-airflow.md
+  - Phase 5 — Remise à niveau: phase5-remise-a-niveau.md

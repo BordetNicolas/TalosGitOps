@@ -1,0 +1,43 @@
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: homelab
+  description: Ensemble des systèmes hébergés sur le homelab.
+spec:
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: platform-standard
+  description: Plateforme Talos standard gérée par ArgoCD sur talos-02.
+spec:
+  owner: group:default/homelab-admins
+  domain: homelab
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: cozystack
+  description: Plateforme Cozystack et services du tenant lab.
+spec:
+  owner: group:default/homelab-admins
+  domain: homelab
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: data-workflows
+  description: Orchestration de workflows et traitements Airflow.
+spec:
+  owner: group:default/homelab-admins
+  domain: homelab
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: developer-portal
+  description: Catalogue, documentation et portail Backstage du homelab.
+spec:
+  owner: group:default/homelab-admins
+  domain: homelab

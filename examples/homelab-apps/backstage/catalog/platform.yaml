@@ -1,0 +1,87 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: argocd
+  description: Orchestrateur GitOps des clusters et applications.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops/apps/05-argocd.yaml
+  links:
+    - url: https://argocd-qa.alexetnico.com
+      title: ArgoCD QA
+      type: operations
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/homelab-admins
+  system: platform-standard
+  dependsOn:
+    - resource:default/talos-02
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: grafana
+  description: Visualisation des métriques, logs et traces de talos-02.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops/apps/31-kube-prometheus-stack.yaml
+  links:
+    - url: https://grafana-qa.alexetnico.com
+      title: Grafana QA
+      type: observability
+spec:
+  type: website
+  lifecycle: production
+  owner: group:default/homelab-admins
+  system: platform-standard
+  dependsOn:
+    - resource:default/talos-02
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: longhorn
+  description: Stockage distribué et sauvegardes des volumes de talos-02.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops/apps/30-longhorn.yaml
+  links:
+    - url: https://longhorn-qa.alexetnico.com
+      title: Longhorn QA
+      type: operations
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/homelab-admins
+  system: platform-standard
+  dependsOn:
+    - resource:default/talos-02
+    - resource:default/minio
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: openbao-lab
+  description: Coffre de secrets du tenant lab, consommé via External Secrets.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/docs/openbao-airflow.md
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/homelab-admins
+  system: cozystack
+  dependsOn:
+    - resource:default/cozy-01
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: harbor-lab
+  description: Registre de conteneurs et analyse Trivy du tenant lab.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps/tree/main/gitops-cozystack/tenants/lab
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/homelab-admins
+  system: cozystack
+  dependsOn:
+    - resource:default/cozy-01

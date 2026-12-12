@@ -81,6 +81,9 @@ talos/
 > tenant `root` (VictoriaLogs, VictoriaMetrics, Grafana) ; ce dépôt y ajoute uniquement Tempo (traces).
 > Voir [`docs/observability.md`](docs/observability.md).
 
+> **Backstage** : l'exemple `homelab-apps` contient le déploiement GitOps du portail, son catalogue
+> déclaratif et TechDocs. Voir [`docs/backstage.md`](docs/backstage.md).
+
 ## Prerequisites
 
 Install on the operator's machine:

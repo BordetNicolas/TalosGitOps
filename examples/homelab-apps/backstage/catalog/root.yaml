@@ -1,0 +1,12 @@
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata:
+  name: homelab
+  description: Catalogue déclaratif du homelab.
+spec:
+  targets:
+    - ./systems.yaml
+    - ./infrastructure.yaml
+    - ./platform.yaml
+    - ./workloads.yaml
+    - ./repositories.yaml

@@ -1,0 +1,75 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: repo-talosgitops
+  description: Infrastructure Talos/Proxmox et source de vérité GitOps des plateformes.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/TalosGitOps
+    backstage.io/techdocs-ref: url=https://github.com/BordetNicolas/TalosGitOps/tree/main
+    github.com/project-slug: BordetNicolas/TalosGitOps
+  links:
+    - url: https://github.com/BordetNicolas/TalosGitOps
+      title: Dépôt GitHub
+      type: source
+  tags:
+    - talos
+    - gitops
+    - opentofu
+spec:
+  type: repository
+  lifecycle: production
+  owner: group:default/homelab-admins
+  dependsOn:
+    - resource:default/pve1
+    - resource:default/minio
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: repo-workflows-argo
+  description: Modèles et manifests Argo Workflows partagés entre les clusters.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/WorkflowsArgo
+    github.com/project-slug: BordetNicolas/WorkflowsArgo
+  links:
+    - url: https://github.com/BordetNicolas/WorkflowsArgo
+      title: Dépôt GitHub
+      type: source
+spec:
+  type: repository
+  lifecycle: production
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: repo-dags
+  description: DAGs synchronisés dans Airflow.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/DAGs
+    github.com/project-slug: BordetNicolas/DAGs
+  links:
+    - url: https://github.com/BordetNicolas/DAGs
+      title: Dépôt GitHub
+      type: source
+spec:
+  type: repository
+  lifecycle: experimental
+  owner: group:default/homelab-admins
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: repo-airflow-custom
+  description: Opérateurs Airflow personnalisés chargés dans les pods.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/AirflowCustom
+    github.com/project-slug: BordetNicolas/AirflowCustom
+  links:
+    - url: https://github.com/BordetNicolas/AirflowCustom
+      title: Dépôt GitHub
+      type: source
+spec:
+  type: repository
+  lifecycle: experimental
+  owner: group:default/homelab-admins

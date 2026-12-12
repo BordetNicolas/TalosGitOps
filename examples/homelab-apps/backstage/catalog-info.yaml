@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage
+  description: Portail développeur, catalogue et documentation du homelab.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/homelab-apps/tree/main/backstage
+    github.com/project-slug: BordetNicolas/homelab-apps
+  links:
+    - url: https://backstage-qa.alexetnico.com
+      title: Portail Backstage
+      type: website
+    - url: https://github.com/BordetNicolas/homelab-apps/tree/main/backstage/catalog
+      title: Source du catalogue
+      type: source
+  tags:
+    - backstage
+    - gitops
+spec:
+  type: website
+  owner: group:default/homelab-admins
+  lifecycle: production
+  system: developer-portal
+  dependsOn:
+    - resource:default/backstage-postgresql
+    - resource:default/talos-02

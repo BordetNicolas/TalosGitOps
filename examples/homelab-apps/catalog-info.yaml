@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: homelab-apps
+  description: Applications métier et catalogue Backstage déployés par workloads-root.
+  annotations:
+    backstage.io/source-location: url=https://github.com/BordetNicolas/homelab-apps
+    github.com/project-slug: BordetNicolas/homelab-apps
+  links:
+    - url: https://github.com/BordetNicolas/homelab-apps
+      title: Dépôt GitHub
+      type: source
+  tags:
+    - argocd
+    - workloads
+spec:
+  type: repository
+  owner: group:default/homelab-admins
+  lifecycle: production
