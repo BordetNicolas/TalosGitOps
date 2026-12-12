@@ -155,7 +155,7 @@ Trois éléments sont nécessaires pour documenter une entité :
 L’entité `repo-talosgitops` utilise :
 
 ```yaml
-backstage.io/techdocs-ref: url=https://github.com/BordetNicolas/TalosGitOps/tree/main
+backstage.io/techdocs-ref: url:https://github.com/BordetNicolas/TalosGitOps/tree/main
 ```
 
 Le préfixe `url:` est nécessaire parce que l’entité est stockée dans `homelab-apps`, alors que la documentation se trouve dans `TalosGitOps`.
