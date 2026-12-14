@@ -38,7 +38,7 @@ spec:
     http:
       url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso
   storage: 2Gi
-  storageClass: local
+  storageClass: replicated
   optical: true
 ---
 apiVersion: apps.cozystack.io/v1alpha1
@@ -50,9 +50,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   # Pas de `source` : disque vierge, Windows Setup initialise les partitions.
-  # 36 Gi = minimum Windows Server 2022 (32 Go) + marge, contraint par les pools
-  # LINSTOR des workers (~30 Gi libres par nœud, 3 réplicas avec `replicated`).
-  storage: 36Gi
+  # 34 Gi = minimum Windows Server 2022 (32 Go) + marge, contraint par les pools
+  # LINSTOR des workers (~40 Gi libres par nœud, 3 réplicas avec `replicated`).
+  storage: 34Gi
   storageClass: replicated
   optical: false
 ---
