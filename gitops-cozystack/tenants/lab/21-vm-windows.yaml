@@ -20,10 +20,10 @@ spec:
       # dans le bucket MinIO privé `cozy-isos`. URL présignée : si le VMDisk doit être
       # recréé après expiration, régénérer l'URL (commande dans docs/cozystack.md).
       url: https://minios3.alexetnico.com/cozy-isos/windows/windows-server-2022-eval-en-us.iso?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=napadelice%2F20261214%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261214T144938Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=bf7f4f827e92a88ecfbf3773afa271b17f03e6765da52905cfdac6124970d7e8
-  # Média d'installation en lecture seule : une seule réplica suffit, la classe
-  # `replicated` consommerait 3×8 Gi pour rien (pools workers à ~85 %).
-  storage: 6Gi
-  storageClass: local
+  # `replicated` obligatoire : CDI réclame un volume RWX pour l'import, et la
+  # classe `local` (sans couche DRBD) refuse RWX. 5 Gi = taille de l'ISO (4,7 GiB).
+  storage: 5Gi
+  storageClass: replicated
   optical: true
 ---
 apiVersion: apps.cozystack.io/v1alpha1

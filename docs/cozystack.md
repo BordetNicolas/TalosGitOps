@@ -113,11 +113,13 @@ IP du pool `192.168.20.60-.79`.
 | `ubuntu` | `ubuntu` | `u1.medium` | `ubuntu-root` (cloud image 24.04) | SSH 22 |
 | `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (34 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
 
-Capacité : les pools LINSTOR `data` des workers font 199 Gi et sont occupés à ~85 % (~30 Gi libres
-par nœud, ~190 Gi au total). La classe `replicated` place 3 réplicas : un disque de plus de ~30 Gi
-ne se planifie pas. Les médias d'installation (ISO) utilisent donc la classe `local` (1 réplica) et
-le disque système de la VM Windows est plafonné à 34 Gi — voir `kubectl -n cozy-linstor exec
-<linstor-controller> -c linstor-controller -- linstor storage-pool list -s data` avant d'augmenter.
+Capacité : les pools LINSTOR `data` des workers font 199 Gi et sont occupés à ~80 % (~35–45 Gi
+libres par nœud). La classe `replicated` place 3 réplicas : un disque de plus de ~35 Gi ne se
+planifie pas. Le disque système de la VM Windows est donc plafonné à 34 Gi (minimum Windows
+Server 2022 : 32 Gi). La classe `local` (1 réplica) n'est **pas** utilisable pour un `VMDisk` :
+CDI réclame un volume RWX pour l'import et `local` n'a pas de couche DRBD
+(`ReadWriteMany volumes require a DRBD layer`). Vérifier l'espace avant d'augmenter :
+`kubectl -n cozy-linstor exec <linstor-controller> -c linstor-controller -- linstor storage-pool list -s data`.
 
 Types disponibles : `kubectl get virtualmachineclusterinstancetype` (`u1.*` = 1 vCPU / 2 Gi par pas,
 `o1.*` = CPU dédiée). Profils : `kubectl get virtualmachineclusterpreference` (Windows 10/11,
