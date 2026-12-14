@@ -121,6 +121,19 @@ CDI réclame un volume RWX pour l'import et `local` n'a pas de couche DRBD
 (`ReadWriteMany volumes require a DRBD layer`). Vérifier l'espace avant d'augmenter :
 `kubectl -n cozy-linstor exec <linstor-controller> -c linstor-controller -- linstor storage-pool list -s data`.
 
+Piège : un `VMDisk` dont le placement échoue laisse parfois une ressource LINSTOR bloquée
+(`DELETING`, `Unknown`, `Adding Disk (pending)`). Le nœud concerné devient alors inéligible pour
+l'auto-placement de **toutes** les autres ressources et l'erreur remontée reste « Not enough
+available nodes » alors que l'espace libre existe. Identifier puis supprimer :
+
+```bash
+LC="kubectl -n cozy-linstor exec <linstor-controller> -c linstor-controller --"
+$LC linstor resource list                              # états bloqués
+$LC linstor error-reports show <ID>                    # cause réelle (ex. « Failed to create zfsvolume »)
+$LC linstor resource delete <nœud> <pvc-uuid>           # un nœud à la fois
+$LC linstor resource-definition delete <pvc-uuid>
+```
+
 Types disponibles : `kubectl get virtualmachineclusterinstancetype` (`u1.*` = 1 vCPU / 2 Gi par pas,
 `o1.*` = CPU dédiée). Profils : `kubectl get virtualmachineclusterpreference` (Windows 10/11,
 Server 2008→2025, en variante `.virtio` ou émulée SATA/e1000e).
