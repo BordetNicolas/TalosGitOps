@@ -1,0 +1,78 @@
+# Windows Server 2022 (évaluation) dans tenant-lab.
+#
+# Installation : la VM démarre sur l'ISO d'évaluation (bootOrder 1), le second CD
+# porte les pilotes virtio (viostor/NetKVM) que Windows Setup ne fournit pas.
+# Le disque système reste en 3e position : après la première phase, Windows Setup
+# redémarre et l'ISO ne redémarre pas toute seule (« Press any key to boot from CD »),
+# l'amorçage retombe donc sur le disque. Une fois Windows installé, remonter
+# `windows-root` en première position dans `spec.disks` (voir docs/cozystack.md).
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: windows-iso
+  namespace: tenant-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source:
+    http:
+      # ISO d'évaluation officielle Microsoft (Windows Server 2022, en-us), hébergée
+      # dans le bucket MinIO privé `cozy-isos`. URL présignée : si le VMDisk doit être
+      # recréé après expiration, régénérer l'URL (commande dans docs/cozystack.md).
+      url: https://minios3.alexetnico.com/cozy-isos/windows/windows-server-2022-eval-en-us.iso?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=napadelice%2F20261214%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261214T144938Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=bf7f4f827e92a88ecfbf3773afa271b17f03e6765da52905cfdac6124970d7e8
+  storage: 8Gi
+  storageClass: replicated
+  optical: true
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: windows-virtio
+  namespace: tenant-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source:
+    http:
+      url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso
+  storage: 2Gi
+  storageClass: replicated
+  optical: true
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: windows-root
+  namespace: tenant-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # Pas de `source` : disque vierge, Windows Setup initialise les partitions.
+  storage: 60Gi
+  storageClass: replicated
+  optical: false
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMInstance
+metadata:
+  name: windows
+  namespace: tenant-lab
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  disks:
+    - name: windows-iso
+    - name: windows-virtio
+    - name: windows-root
+  instanceType: u1.large
+  instanceProfile: windows.2k22.virtio
+  firmware:
+    bootloader: uefi
+    secureBoot: false
+    efiPersistent: true
+  runStrategy: Always
+  external: true
+  externalMethod: PortList
+  externalAllowICMP: true
+  externalPorts:
+    - 3389

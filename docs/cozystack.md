@@ -101,6 +101,54 @@ Dashboard : `https://dashboard.cozy-01.alexetnico.com` (jeton ci-dessus). Grafan
 `https://grafana.cozy-01.alexetnico.com`. ArgoCD : `https://argocd.cozy-01.alexetnico.com`
 (`make CLUSTER=cozy-01 argo-pwd`).
 
+## Machines virtuelles (`tenant-lab`)
+
+Les VM sont déclarées dans `gitops-cozystack/tenants/lab/` et consommées par l'Application
+`cozystack-tenant-lab` : les `VMDisk` en sync-wave 1, le `VMInstance` en sync-wave 2. Chaque VM
+exposée (`external: true`, `externalMethod: PortList`) obtient un Service `LoadBalancer` avec une
+IP du pool `192.168.20.60-.79`.
+
+| VM | Profil | Type | Disques | Accès |
+|---|---|---|---|---|
+| `ubuntu` | `ubuntu` | `u1.medium` | `ubuntu-root` (cloud image 24.04) | SSH 22 |
+| `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (60 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
+
+Types disponibles : `kubectl get virtualmachineclusterinstancetype` (`u1.*` = 1 vCPU / 2 Gi par pas,
+`o1.*` = CPU dédiée). Profils : `kubectl get virtualmachineclusterpreference` (Windows 10/11,
+Server 2008→2025, en variante `.virtio` ou émulée SATA/e1000e).
+
+### Installation de la VM Windows
+
+1. Attendre que les trois `VMDisk` soient `Ready` (`kubectl -n tenant-lab get vmdisks`) : l'import
+   de l'ISO (~4,7 Go depuis MinIO, ~600 Mo pour virtio-win depuis Fedora) prend quelques minutes.
+2. Ouvrir la console : dashboard Cozystack (bouton *Console* de la VM) ou
+   `virtctl vnc vm/windows -n tenant-lab` (`virtctl` v1.9.0, version de KubeVirt du cluster).
+3. Windows Setup n'a aucun disque à proposer : *Load driver* → parcourir le CD `virtio-win` →
+   `viostor\2k22\amd64`. `windows-root` apparaît ensuite, l'installer.
+4. Après l'installation, exécuter `virtio-win-guest-tools.exe` depuis le CD `virtio-win` (pilotes
+   réseau NetKVM, balloon, QEMU guest agent). Le réseau prend une IP du DHCP UniFi (`.100`–`.199`).
+5. RDP : sur l'IP `EXTERNAL-IP` du Service (`kubectl -n tenant-lab get svc vm-instance-windows`).
+6. Une fois Windows installé, remonter `windows-root` en tête de `spec.disks` dans
+   `21-vm-windows.yaml` (il passe en `bootOrder 1`, les ISO restent attachées comme CD-ROM),
+   puis commit + push.
+
+Les redémarrages sont sans risque : l'ISO Windows demande « Press any key to boot from CD », donc
+un reboot retombe sur le disque système même avec l'ISO en premier.
+
+### Média d'installation
+
+Pas d'image Windows dans la collection `cozystack.vm-default-images` (Linux uniquement) : l'ISO
+d'évaluation Microsoft est hébergée dans le bucket MinIO privé `cozy-isos` et servie par une URL
+présignée de 7 jours. `spec.source` d'un `VMDisk` étant immuable, l'URL n'est lue qu'à la création
+du disque — elle peut donc expirer sans casser le GitOps. Pour la régénérer (recréation du disque) :
+
+```bash
+set -a; . clusters/cozy-01/cluster.env; set +a
+scripts/minio-presign.py cozy-isos windows/windows-server-2022-eval-en-us.iso
+```
+
+Pousser un nouvel ISO : `curl -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" --upload-file <fichier> "$MINIO_ENDPOINT/cozy-isos/windows/<fichier>"`.
+
 ## Choix et points à valider au premier déploiement
 
 Ces points reposent sur la documentation Cozystack v1.7 mais n'ont pas pu être testés sans
