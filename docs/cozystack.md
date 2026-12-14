@@ -111,7 +111,13 @@ IP du pool `192.168.20.60-.79`.
 | VM | Profil | Type | Disques | Accès |
 |---|---|---|---|---|
 | `ubuntu` | `ubuntu` | `u1.medium` | `ubuntu-root` (cloud image 24.04) | SSH 22 |
-| `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (60 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
+| `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (36 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
+
+Capacité : les pools LINSTOR `data` des workers font 199 Gi et sont occupés à ~85 % (~30 Gi libres
+par nœud, ~190 Gi au total). La classe `replicated` place 3 réplicas : un disque de plus de ~30 Gi
+ne se planifie pas. Les médias d'installation (ISO) utilisent donc la classe `local` (1 réplica) et
+le disque système de la VM Windows est plafonné à 36 Gi — voir `kubectl -n cozy-linstor exec
+<linstor-controller> -c linstor-controller -- linstor storage-pool list -s data` avant d'augmenter.
 
 Types disponibles : `kubectl get virtualmachineclusterinstancetype` (`u1.*` = 1 vCPU / 2 Gi par pas,
 `o1.*` = CPU dédiée). Profils : `kubectl get virtualmachineclusterpreference` (Windows 10/11,

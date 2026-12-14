@@ -20,8 +20,10 @@ spec:
       # dans le bucket MinIO privé `cozy-isos`. URL présignée : si le VMDisk doit être
       # recréé après expiration, régénérer l'URL (commande dans docs/cozystack.md).
       url: https://minios3.alexetnico.com/cozy-isos/windows/windows-server-2022-eval-en-us.iso?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=napadelice%2F20261214%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261214T144938Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=bf7f4f827e92a88ecfbf3773afa271b17f03e6765da52905cfdac6124970d7e8
-  storage: 8Gi
-  storageClass: replicated
+  # Média d'installation en lecture seule : une seule réplica suffit, la classe
+  # `replicated` consommerait 3×8 Gi pour rien (pools workers à ~85 %).
+  storage: 6Gi
+  storageClass: local
   optical: true
 ---
 apiVersion: apps.cozystack.io/v1alpha1
@@ -36,7 +38,7 @@ spec:
     http:
       url: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso
   storage: 2Gi
-  storageClass: replicated
+  storageClass: local
   optical: true
 ---
 apiVersion: apps.cozystack.io/v1alpha1
@@ -48,7 +50,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   # Pas de `source` : disque vierge, Windows Setup initialise les partitions.
-  storage: 60Gi
+  # 36 Gi = minimum Windows Server 2022 (32 Go) + marge, contraint par les pools
+  # LINSTOR des workers (~30 Gi libres par nœud, 3 réplicas avec `replicated`).
+  storage: 36Gi
   storageClass: replicated
   optical: false
 ---
