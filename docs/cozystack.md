@@ -111,11 +111,11 @@ IP du pool `192.168.20.60-.79`.
 | VM | Profil | Type | Disques | Accès |
 |---|---|---|---|---|
 | `ubuntu` | `ubuntu` | `u1.medium` | `ubuntu-root` (cloud image 24.04) | SSH 22 |
-| `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (34 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
+| `windows` | `windows.2k22.virtio` | `u1.large` | `windows-root` (31 Gi vierge), `windows-iso`, `windows-virtio` | RDP 3389 + ICMP |
 
 Capacité : les pools LINSTOR `data` des workers font 199 Gi et sont occupés à ~80 % (~35–45 Gi
 libres par nœud). La classe `replicated` place 3 réplicas : un disque de plus de ~35 Gi ne se
-planifie pas. Le disque système de la VM Windows est donc plafonné à 34 Gi (minimum Windows
+planifie pas. Le disque système de la VM Windows est donc plafonné à 31 Gi (33,3 Go, minimum Windows
 Server 2022 : 32 Gi). La classe `local` (1 réplica) n'est **pas** utilisable pour un `VMDisk` :
 CDI réclame un volume RWX pour l'import et `local` n'a pas de couche DRBD
 (`ReadWriteMany volumes require a DRBD layer`). Vérifier l'espace avant d'augmenter :

@@ -50,9 +50,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   # Pas de `source` : disque vierge, Windows Setup initialise les partitions.
-  # 34 Gi = minimum Windows Server 2022 (32 Go) + marge, contraint par les pools
-  # LINSTOR des workers (~40 Gi libres par nœud, 3 réplicas avec `replicated`).
-  storage: 34Gi
+  # 31 Gi (33,3 Go) > minimum Windows Server 2022 (32 Go), et le plus grand disque
+  # que les pools LINSTOR des workers peuvent placer en 3 réplicas (~32-34 Gi libres).
+  storage: 31Gi
   storageClass: replicated
   optical: false
 ---
