@@ -60,7 +60,14 @@ case "${PLATFORM_FLAVOR}" in
     TALOS_WORK_DIR="${TALOS_DIR}"
     ;;
   cozystack)
-    GITOPS_TEMPLATES_DIR="${ROOT_DIR}/gitops-cozystack"
+    # COZY_GITOPS (cluster.env): argocd (default, cozy-01) or flux (Flux shipped with Cozystack).
+    COZY_GITOPS="${COZY_GITOPS:-argocd}"
+    case "${COZY_GITOPS}" in
+      argocd) GITOPS_TEMPLATES_DIR="${ROOT_DIR}/gitops-cozystack" ;;
+      flux) GITOPS_TEMPLATES_DIR="${ROOT_DIR}/gitops-cozystack-flux" ;;
+      *) die "COZY_GITOPS must be 'argocd' or 'flux' (got: ${COZY_GITOPS})" ;;
+    esac
+    export COZY_GITOPS
     TALOS_SRC_DIR="${TALOS_DIR}/cozystack"
     TALOS_WORK_DIR="${CLUSTER_DIR}/talos"
     ;;

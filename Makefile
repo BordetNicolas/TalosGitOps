@@ -19,7 +19,8 @@
 #
 # Cozystack clusters (PLATFORM_FLAVOR=cozystack in cluster.env) add UniFi
 # (VLAN + DNS), the Cozystack operator/platform bootstrap, secrets and storage
-# steps to `up` — see docs/cozystack.md.
+# steps to `up` — see docs/cozystack.md. With COZY_GITOPS=flux (cozy-02) there is no
+# ArgoCD: the Flux shipped with Cozystack syncs clusters/<name>/gitops from Git.
 #
 # Targets:
 #   up               full pipeline (VMs + Talos + ArgoCD + kubeconfig)
@@ -31,7 +32,7 @@
 #   talos-config     render Cilium inline + Talos machineconfigs, apply to nodes
 #   talos-bootstrap  run talosctl bootstrap + fetch kubeconfig
 #   fetch-kubeconfig fetch kubeconfig only
-#   argocd-bootstrap install ArgoCD, apply App-of-Apps root
+#   argocd-bootstrap install ArgoCD, apply App-of-Apps root (not used with COZY_GITOPS=flux)
 #   upload-kubeconfig push kubeconfig to MinIO
 #   gitops-render    render gitops/ templates into clusters/<name>/gitops/
 #   minio-buckets    create MinIO buckets (idempotent)
@@ -76,7 +77,7 @@ endif
         minio-buckets tofu-init tofu-plan tofu-apply tofu-publish \
         talos-config talos-bootstrap fetch-kubeconfig argocd-bootstrap \
         upload-kubeconfig gitops-render apply-doppler-token argo-pwd \
-        status clean check-cluster
+        status clean check-cluster check-backend
 
 .DEFAULT_GOAL := help
 
@@ -127,18 +128,35 @@ minio-buckets: check-cluster ## Create state, kubeconfig and Longhorn backup buc
 	$(ROOT_DIR)/scripts/ensure-minio-buckets.sh
 
 ifeq ($(PLATFORM_FLAVOR),cozystack)
+ifeq ($(COZY_GITOPS),flux)
+# Flux (shipped with Cozystack) is bootstrapped by cozystack-bootstrap: no ArgoCD step.
+UP_STEPS := check-cluster unifi-apply tofu-init tofu-apply talos-config talos-bootstrap cozystack-bootstrap upload-kubeconfig tofu-publish cozystack-secrets cozystack-storage
+else
 UP_STEPS := check-cluster unifi-apply tofu-init tofu-apply talos-config talos-bootstrap cozystack-bootstrap argocd-bootstrap upload-kubeconfig tofu-publish cozystack-secrets cozystack-storage
+endif
 else
 UP_STEPS := check-cluster tofu-init tofu-apply talos-config talos-bootstrap argocd-bootstrap apply-doppler-token upload-kubeconfig tofu-publish
 endif
 
 up: $(UP_STEPS) ## Full pipeline: VMs → Talos → ArgoCD → kubeconfig (cozystack: + UniFi, operator, storage).
+ifeq ($(COZY_GITOPS),flux)
+	@echo "==> Cluster $(CLUSTER) ready. Run 'make CLUSTER=$(CLUSTER) status' to follow Flux and the Cozystack HelmReleases."
+else
 	@echo "==> Cluster $(CLUSTER) ready. Run 'make CLUSTER=$(CLUSTER) argo-pwd' for the ArgoCD password."
+endif
 
-down: check-cluster ## Destroy all resources for this cluster (MinIO state kept).
+down: check-backend ## Destroy all resources for this cluster (MinIO state kept).
 	tofu -chdir=$(TOFU_DIR) destroy -auto-approve -var-file=$(TOFU_VARS)
 
 # ---------- OpenTofu ---------------------------------------------------------
+
+check-backend: check-cluster
+	@key=$$(jq -r '.backend.config.key // empty' "$(TOFU_DIR)/.terraform/terraform.tfstate" 2>/dev/null || true); \
+	if [ "$$key" != "$(MINIO_STATE_KEY)" ]; then \
+	  echo "ERROR: backend pointe sur '$$key', attendu '$(MINIO_STATE_KEY)'."; \
+	  echo "Lance: make CLUSTER=$(CLUSTER) tofu-init"; \
+	  exit 1; \
+	fi
 
 tofu-init: check-cluster minio-buckets ## Initialise OpenTofu with the MinIO S3 backend.
 	tofu -chdir=$(TOFU_DIR) init -reconfigure \
@@ -146,10 +164,10 @@ tofu-init: check-cluster minio-buckets ## Initialise OpenTofu with the MinIO S3 
 	  -backend-config="key=$(MINIO_STATE_KEY)" \
 	  -backend-config="endpoints={s3=\"$(MINIO_ENDPOINT)\"}"
 
-tofu-plan: check-cluster ## Show planned infrastructure changes.
+tofu-plan: check-backend ## Show planned infrastructure changes.
 	tofu -chdir=$(TOFU_DIR) plan -var-file=$(TOFU_VARS)
 
-tofu-apply: check-cluster ## Provision Proxmox VMs (VM targets only; skips kubeconfig publish).
+tofu-apply: check-backend ## Provision Proxmox VMs (VM targets only; skips kubeconfig publish).
 	tofu -chdir=$(TOFU_DIR) apply -auto-approve \
 	  -var-file=$(TOFU_VARS) \
 	  -target='null_resource.talos_iso_local' \
@@ -157,7 +175,7 @@ tofu-apply: check-cluster ## Provision Proxmox VMs (VM targets only; skips kubec
 	  -target='module.talos_cp' \
 	  -target='module.talos_wk'
 
-tofu-publish: check-cluster ## Second apply: execute kubeconfig → MinIO upload (null_resource).
+tofu-publish: check-backend ## Second apply: execute kubeconfig → MinIO upload (null_resource).
 	tofu -chdir=$(TOFU_DIR) apply -auto-approve -var-file=$(TOFU_VARS)
 
 # ---------- Talos / ArgoCD ---------------------------------------------------
@@ -234,10 +252,16 @@ argo-pwd: check-cluster ## Print the initial ArgoCD admin password.
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl -n argocd get secret argocd-initial-admin-secret \
 	  -o jsonpath='{.data.password}' | base64 -d; echo
 
-status: check-cluster ## Show cluster nodes and ArgoCD app status.
+status: check-cluster ## Show cluster nodes and ArgoCD apps (Flux Kustomizations + HelmReleases for COZY_GITOPS=flux).
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl get nodes -o wide || true
 	@echo
+ifeq ($(COZY_GITOPS),flux)
+	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl -n cozy-gitops get gitrepositories.source.toolkit.fluxcd.io,kustomizations.kustomize.toolkit.fluxcd.io || true
+	@echo
+	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl get helmreleases.helm.toolkit.fluxcd.io -A --no-headers 2>/dev/null | awk '$$4 != "True"' || true
+else
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig kubectl -n argocd get applications.argoproj.io || true
+endif
 
 test-observability: check-cluster ## Test the observability stack (logs, metrics, traces).
 	@KUBECONFIG=$(CLUSTER_DIR)/kubeconfig $(ROOT_DIR)/scripts/test-observability.sh

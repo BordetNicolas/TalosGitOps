@@ -1,0 +1,109 @@
+# GitOps with the Flux that Cozystack already runs (namespace cozy-fluxcd, installed by the
+# Cozystack operator): no ArgoCD. Applied once by scripts/bootstrap-cozystack.sh, then self-managed:
+# the "cozystack-gitops" Kustomization reconciles this very directory.
+#
+# Flux owns only what the Cozystack install guide asks the operator to apply by hand:
+#   platform  -> Package cozystack.cozystack-platform
+#   metallb   -> address pool + L2 advertisement
+#   storage   -> LINSTOR StorageClasses (the ZFS pools come from `make cozystack-storage`)
+#   tenant-root -> root tenant services
+# Everything else is installed by Cozystack itself through Flux HelmReleases.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cozy-gitops
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: __CLUSTER__
+  namespace: cozy-gitops
+spec:
+  interval: 5m
+  url: __GITOPS_GIT_REPO__
+  ref:
+    branch: __GITOPS_GIT_REVISION__
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cozystack-gitops
+  namespace: cozy-gitops
+spec:
+  interval: 10m
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: __CLUSTER__
+  path: ./clusters/__CLUSTER__/gitops/flux
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: cozy-gitops
+spec:
+  interval: 10m
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: __CLUSTER__
+  path: ./clusters/__CLUSTER__/gitops/platform
+  # Never garbage-collect the platform: deleting the Package uninstalls Cozystack.
+  prune: false
+---
+# MetalLB, its CRDs and the cozy-metallb namespace come from the platform install, which takes
+# several minutes: retry until they exist.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: metallb
+  namespace: cozy-gitops
+spec:
+  dependsOn:
+    - name: platform
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: __CLUSTER__
+  path: ./clusters/__CLUSTER__/gitops/metallb
+  prune: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: storage
+  namespace: cozy-gitops
+spec:
+  dependsOn:
+    - name: platform
+  interval: 10m
+  retryInterval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: __CLUSTER__
+  path: ./clusters/__CLUSTER__/gitops/storage
+  prune: false
+---
+# The Tenant API (apps.cozystack.io) only exists once the platform is installed: retry until then.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tenant-root
+  namespace: cozy-gitops
+spec:
+  dependsOn:
+    - name: platform
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: __CLUSTER__
+  path: ./clusters/__CLUSTER__/gitops/tenant
+  prune: false

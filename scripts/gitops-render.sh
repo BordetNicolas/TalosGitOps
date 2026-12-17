@@ -14,6 +14,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}/lib.sh"
 
 if [[ "${PLATFORM_FLAVOR}" == "cozystack" ]]; then
+  if [[ "${COZY_GITOPS}" == "flux" ]]; then
+    exec "${SCRIPT_DIR}/gitops-render-cozystack-flux.sh"
+  fi
   exec "${SCRIPT_DIR}/gitops-render-cozystack.sh"
 fi
 
