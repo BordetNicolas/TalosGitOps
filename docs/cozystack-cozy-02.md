@@ -61,7 +61,7 @@ par la Kustomization `platform`.
 ```bash
 # cluster.env, terraform.tfvars (gitignorés) et unifi.tfvars sont dans clusters/cozy-02/
 make CLUSTER=cozy-02 gitops-render
-git add clusters/cozy-02/gitops && git commit -m "chore(cozy-02): render gitops" && git push -u origin feat/cozy-02
+git add clusters/cozy-02/gitops && git commit -m "chore(cozy-02): render gitops" && git push
 make CLUSTER=cozy-02 unifi-plan
 make CLUSTER=cozy-02 up
 ```
