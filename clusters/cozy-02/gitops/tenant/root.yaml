@@ -1,0 +1,11 @@
+# Root tenant services, as in the Cozystack install guide (§5.1: ingress + monitoring). The Tenant
+# "root" is created by the platform; this only declares the spec fields we want (server-side apply
+# merges them). Add `seaweedfs: true` / `etcd: true` here if the root tenant needs S3 or its own etcd.
+apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: root
+  namespace: tenant-root
+spec:
+  ingress: true
+  monitoring: true
