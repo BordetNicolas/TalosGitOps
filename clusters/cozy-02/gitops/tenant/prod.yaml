@@ -5,7 +5,7 @@ apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
 metadata:
   name: prod
-  namespace: tenant-dt000
+  namespace: tenant-mch0-dt000
 spec:
   ingress: false
   monitoring: false
