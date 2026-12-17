@@ -10,6 +10,7 @@ nav:
   - Accueil: index.md
   - Backstage: backstage.md
   - Cozystack: cozystack.md
+  - Cozystack cozy-02 (Flux): cozystack-cozy-02.md
   - Observabilité: observability.md
   - OpenBAO et Airflow: openbao-airflow.md
   - Phase 5 — Remise à niveau: phase5-remise-a-niveau.md
