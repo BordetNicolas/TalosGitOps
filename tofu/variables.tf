@@ -63,7 +63,7 @@ variable "control_plane" {
 variable "worker" {
   description = <<-EOT
     Worker node sizing. `count` is the number of workers, `disk_gb` is the OS
-    rootfs disk and `longhorn_disks` is a list of additional disks dedicated
+    rootfs disk (on `disk_store`, default proxmox.disk_store) and `longhorn_disks` is a list of additional disks dedicated
     to Longhorn storage. Each entry is mounted on /var/mnt/longhorn-<index>
     inside Talos.
   EOT
@@ -72,6 +72,8 @@ variable "worker" {
     cores     = number
     memory_mb = number
     disk_gb   = number
+    # Datastore of the OS disk (default: proxmox.disk_store).
+    disk_store = optional(string)
     longhorn_disks = optional(list(object({
       size_gb = number
       storage = optional(string)

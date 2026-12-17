@@ -49,7 +49,7 @@ module "talos_wk" {
   cores      = var.worker.cores
   memory_mb  = var.worker.memory_mb
   disk_gb    = var.worker.disk_gb
-  disk_store   = var.proxmox.disk_store
+  disk_store   = coalesce(var.worker.disk_store, var.proxmox.disk_store)
   bridge       = var.proxmox.bridge
   vlan_tag     = try(var.proxmox.vlan_tag, null)
 
