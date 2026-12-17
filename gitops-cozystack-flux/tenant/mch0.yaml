@@ -9,5 +9,5 @@ metadata:
 spec:
   ingress: false
   monitoring: false
-  etc: false
+  etcd: false
   seaweedfs: false
