@@ -45,6 +45,7 @@ clusters/talos-02/terraform.tfvars
 
 # cozy-01: tfvars Proxmox contient le token (comme talos-02)
 clusters/cozy-01/terraform.tfvars
+clusters/cozy-02/terraform.tfvars
 
 # Artefacts Talos générés par cluster (flavor cozystack) — contiennent talsecret
 clusters/*/talos/
