@@ -256,11 +256,11 @@ prepare_cozystack_workdir() {
 # Cozystack needs the VIP, the node subnet and a kubernetes_api_host equal to the VIP:
 # certSANs, talosconfig endpoints and the Cozystack operator all use it.
 render_cozystack_patches() {
-  ensure_env NODE_SUBNET K8S_API_VIP
+  ensure_env NODE_SUBNET K8S_API_VIP COZY_ROOT_HOST
   [[ "${CLUSTER_KUBERNETES_API_HOST}" == "${K8S_API_VIP}" ]] ||
     die "cluster.kubernetes_api_host (${CLUSTER_KUBERNETES_API_HOST}) must equal K8S_API_VIP (${K8S_API_VIP}) — set it in clusters/${CLUSTER}/terraform.tfvars"
-  export NODE_SUBNET K8S_API_VIP
-  local vars='${NODE_SUBNET}${K8S_API_VIP}${CLUSTER_KUBERNETES_API_HOST}${CLUSTER_NAME}'
+  export NODE_SUBNET K8S_API_VIP COZY_ROOT_HOST
+  local vars='${NODE_SUBNET}${K8S_API_VIP}${CLUSTER_KUBERNETES_API_HOST}${CLUSTER_NAME}${COZY_ROOT_HOST}'
   local f out
   for f in common controlplane; do
     out="${TALOS_WORK_DIR}/patches/cozystack-${f}.generated.yaml"
