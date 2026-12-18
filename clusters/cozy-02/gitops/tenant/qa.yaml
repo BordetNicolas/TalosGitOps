@@ -7,7 +7,7 @@ metadata:
   name: qa
   namespace: tenant-mch0-dt000
 spec:
-  ingress: false
-  monitoring: false
+  ingress: true
+  monitoring: true
   etcd: false
   seaweedfs: false
